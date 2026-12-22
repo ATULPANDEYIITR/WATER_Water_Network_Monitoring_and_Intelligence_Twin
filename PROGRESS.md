@@ -11,10 +11,10 @@
 - Added four regression tests for invalid timestamp windows and paired reading synchronization.
 - Added strict JSON parsing, numeric range checks, and controlled handling of report-output errors.
 - Added a C++17 network topology validator with connected/disconnected/isolated topology tests.
-- Added 28 Python unit and CLI integration tests and two CTest checks.
+- Added 32 Python unit and CLI integration tests and two CTest checks.
 - Added GitHub Actions coverage for Python 3.11, 3.12, and 3.13, C++17/CMake, and Docker build/run.
 - Added a non-root Docker image, synthetic sample data, README, architecture and operations documentation, plan, changelog, and environment example.
-- Published GitHub release [v1.0.1](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/releases/tag/v1.0.1). Its tag points to `09377f213a22440bca7879e8a3f5dda1ca8c3416`.
+- Published GitHub releases [v1.0.1](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/releases/tag/v1.0.1), [v1.0.2](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/releases/tag/v1.0.2), and [v1.0.3](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/releases/tag/v1.0.3). The v1.0.3 tag points to final main commit `03a34f88ba9e56158ebd5db98a08dc3077cdd925`.
 - Verified that `backup-before-agent` branch and tag both point to original commit `be47de8583e8c1b753a01aebc0941fa035d15c0e`.
 - Latest full CI run [51086363679](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/actions/runs/51086363679) passed all five jobs for `main` commit `3be6d7bc9fd2aa1391ac1554237505981b9496d2`.
 - Release automation run [51086520071](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/actions/runs/51086520071) successfully created the backup tag and verified the existing release.
@@ -35,4 +35,6 @@
 - Production deployment to a specific operator environment requires a designated host and approved telemetry source. This release remains read-only and has no SCADA/PLC/actuator integration.
 
 - Added a per-sensor inventory to monitoring reports and console output, including condition, latest value, unit, timestamp, age, and alert codes. Package version is aligned with the pending `v1.0.3` release.
-- The next release is conditional on the current-main CI run and guarded release workflow.
+- Latest full CI run [51088786422](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/actions/runs/51088786422) passed all five jobs for commit `03a34f88ba9e56158ebd5db98a08dc3077cdd925`.
+- Release workflow run [51088865610](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/actions/runs/51088865610) successfully published v1.0.3 after confirming that exact commit was still the `main` tip.
+- The v1.0.3 release tag and the `main` branch point to the same commit. The `backup-before-agent` branch and tag both point to the original revision.
