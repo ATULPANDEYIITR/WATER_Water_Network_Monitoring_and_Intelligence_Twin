@@ -34,6 +34,21 @@ jobs:
           fi
           echo "should_release=true" >> "$GITHUB_OUTPUT"
 
+      - name: Create backup tag for the original repository state
+        if: steps.target.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_SHA: be47de8583e8c1b753a01aebc0941fa035d15c0e
+        run: |
+          set -euo pipefail
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/backup-before-agent" >/dev/null 2>&1; then
+            echo "Backup tag already exists; leaving it unchanged."
+            exit 0
+          fi
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref="refs/tags/backup-before-agent" \
+            -f sha="$BACKUP_SHA" >/dev/null
+
       - name: Create v1.0.1 tag and GitHub release
         if: steps.target.outputs.should_release == 'true'
         env:

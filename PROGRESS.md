@@ -3,7 +3,7 @@
 ## Completed
 
 - Verified GitHub read/write permissions on the default `main` branch.
-- Preserved the original repository revision `be47de8583e8c1b753a01aebc0941fa035d15c0e` in the `backup-before-agent` branch.
+- Preserved the original repository revision `be47de8583e8c1b753a01aebc0941fa035d15c0e` in the `backup-before-agent` branch. The guarded release workflow now also creates the matching backup tag.
 - Replaced the initialization-only code with a configurable Python water-network monitoring engine and CLI.
 - Added node, pipe, sensor, operating-limit, timestamp, freshness, water-quality, and paired flow/pressure screening logic.
 - Added explicit missing-sensor alerts so partial telemetry cannot be reported as healthy.
@@ -31,5 +31,5 @@
 
 ## Pending
 
-- Verify the release workflow added in this change creates tag `v1.0.1` and the corresponding GitHub release after the next successful CI run.
-- Confirm the release workflow has contents-write permission in the repository's Actions settings; it uses only the built-in GitHub token and no external secret.
+- Verify that the guarded release workflow creates the `backup-before-agent` tag pointing to the original commit.
+- Confirm the backup tag remains unchanged after creation.

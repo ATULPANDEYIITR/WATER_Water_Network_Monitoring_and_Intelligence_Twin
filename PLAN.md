@@ -21,7 +21,9 @@ Build a practical, auditable monitoring twin for water distribution networks. Th
 - [x] Add a non-root container build and CI smoke test.
 - [x] Verify the latest clean GitHub-hosted checkout and complete CI run (51085729846; all five jobs passed).
 - [x] Add guarded release automation that only releases the exact current `main` commit after CI succeeds.
-- [ ] Verify publication of release `v1.0.1` and its tag.
+- [x] Publish release `v1.0.1` and verify its tag points to the tested release commit.
+- [x] Preserve the original repository state on the backup branch.
+- [ ] Create and verify the `backup-before-agent` tag at the original commit.
 
 ## Prioritized milestones
 
