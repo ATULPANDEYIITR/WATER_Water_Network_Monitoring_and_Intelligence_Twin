@@ -17,7 +17,7 @@ Build a practical, auditable monitoring twin for water distribution networks. Th
 - [x] Add CI for supported Python runtimes and the native C++ build.
 - [x] Document setup, commands, configuration, architecture, operational limits, and troubleshooting.
 - [x] Add a non-root container build and CI smoke test.
-- [x] Confirm the pushed GitHub Actions workflow passes (run 51080462411; all five jobs succeeded).
+- [ ] Confirm the pushed GitHub Actions workflow passes.
 - [ ] Perform a clean clone and README-only verification in an environment with repository network access.
 - [ ] Tag a release after all verification gates pass.
 

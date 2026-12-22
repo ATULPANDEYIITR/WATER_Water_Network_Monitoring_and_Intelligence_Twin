@@ -76,6 +76,35 @@ class NetworkConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(ConfigurationError, "warning_high must be <= critical_high"):
                 load_network_config(path)
 
+    def test_expected_baseline_outside_hard_range_is_rejected(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["sensors"][0]["expected"] = 250.0
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "expected must be <= max_value"):
+                load_network_config(path)
+
+    def test_duplicate_json_object_keys_are_rejected(self):
+        raw = NETWORK_PATH.read_text(encoding="utf-8").replace(
+            '"name": "Demo Municipal Water Distribution Network",',
+            '"name": "First name", "name": "Second name",',
+            1,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(raw, encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "duplicate JSON object key"):
+                load_network_config(path)
+
+    def test_non_standard_json_nan_is_rejected(self):
+        raw = NETWORK_PATH.read_text(encoding="utf-8").replace('"expected": 85.0', '"expected": NaN', 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(raw, encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "non-standard JSON constant"):
+                load_network_config(path)
+
 
 class TelemetryParsingTests(unittest.TestCase):
     def setUp(self):
@@ -136,13 +165,26 @@ class MonitoringEngineTests(unittest.TestCase):
         report = self.engine.evaluate([], as_of=self.as_of)
         self.assertEqual(report.status, "unknown")
         self.assertEqual(report.sensors_reporting, 0)
+        self.assertIn("MISSING_SENSOR_DATA", {alert.code for alert in report.alerts})
+
+    def test_partial_sensor_coverage_cannot_be_healthy(self):
+        from water_twin.models import Reading
+        report = self.engine.evaluate(
+            [Reading("flow-west-main", self.as_of, 85.0)],
+            as_of=self.as_of,
+        )
+        self.assertEqual(report.status, "warning")
+        missing = next(alert for alert in report.alerts if alert.code == "MISSING_SENSOR_DATA")
+        self.assertIn("pressure-north", missing.message)
+        self.assertEqual(report.sensors_reporting, 1)
 
     def test_stale_reading_is_flagged_and_not_used_for_value_rules(self):
         old = datetime.now(timezone.utc) - timedelta(hours=1)
         from water_twin.models import Reading
         report = self.engine.evaluate([Reading("flow-west-main", old, 125.0)], as_of=datetime.now(timezone.utc))
-        self.assertEqual(len(report.alerts), 1)
-        self.assertEqual(report.alerts[0].code, "STALE_SENSOR_DATA")
+        codes = {alert.code for alert in report.alerts}
+        self.assertIn("STALE_SENSOR_DATA", codes)
+        self.assertIn("MISSING_SENSOR_DATA", codes)
         self.assertEqual(report.sensors_reporting, 0)
         self.assertEqual(report.sensors_with_readings, 1)
 
@@ -203,6 +245,28 @@ class CliTests(unittest.TestCase):
         parsed = json.loads(output.getvalue())
         self.assertEqual(parsed["network"], "Demo Municipal Water Distribution Network")
         self.assertIn("POSSIBLE_LEAK", {item["code"] for item in parsed["alerts"]})
+
+    def test_telemetry_duplicate_json_keys_are_rejected(self):
+        from water_twin.cli import _load_telemetry
+        from water_twin.errors import WaterTwinError
+        raw = '[{"sensor_id":"flow-west-main","sensor_id":"pressure-north","timestamp":"2026-12-22T13:55:00Z","value":20}]'
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.json"
+            path.write_text(raw, encoding="utf-8")
+            with self.assertRaisesRegex(WaterTwinError, "duplicate JSON object key"):
+                _load_telemetry(path, set(load_network_config(NETWORK_PATH).sensor_by_id))
+
+    def test_output_write_error_returns_clean_cli_error(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            parent_file = Path(directory) / "not-a-directory"
+            parent_file.write_text("x", encoding="utf-8")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                status = main(["demo", "--output", str(parent_file / "report.json")])
+        self.assertEqual(status, 1)
+        self.assertIn("error:", stderr.getvalue())
 
 
 if __name__ == "__main__":

@@ -29,11 +29,19 @@ class MonitoringEngine:
         seen: set[tuple[str, datetime]] = set()
         normalized: list[Reading] = []
         for index, reading in enumerate(readings):
+            if not isinstance(reading, Reading):
+                raise TelemetryError(f"readings[{index}]: expected a Reading instance")
             if reading.sensor_id not in self._sensors:
                 raise TelemetryError(f"readings[{index}]: unknown sensor_id {reading.sensor_id!r}")
             if reading.timestamp.tzinfo is None or reading.timestamp.utcoffset() is None:
                 raise TelemetryError(f"readings[{index}]: timestamp must include a timezone offset")
-            if isinstance(reading.value, bool) or not isinstance(reading.value, (int, float)) or not math.isfinite(float(reading.value)):
+            if isinstance(reading.value, bool) or not isinstance(reading.value, (int, float)):
+                raise TelemetryError(f"readings[{index}]: value must be a finite number")
+            try:
+                finite_value = math.isfinite(float(reading.value))
+            except OverflowError:
+                finite_value = False
+            if not finite_value:
                 raise TelemetryError(f"readings[{index}]: value must be a finite number")
             identity = (reading.sensor_id, reading.timestamp)
             if identity in seen:
@@ -69,6 +77,17 @@ class MonitoringEngine:
             if alert is not None:
                 alerts.append(alert)
 
+        missing_sensor_ids = sorted(set(self._sensors) - set(latest))
+        if missing_sensor_ids:
+            alerts.append(Alert(
+                code="MISSING_SENSOR_DATA",
+                severity="warning",
+                message=(
+                    f"{len(missing_sensor_ids)} configured sensor(s) supplied no readings: "
+                    + ", ".join(missing_sensor_ids)
+                ),
+            ))
+
         for rule in self.network.leak_rules:
             if rule.flow_sensor_id not in fresh_sensor_ids or rule.pressure_sensor_id not in fresh_sensor_ids:
                 continue
@@ -97,10 +116,10 @@ class MonitoringEngine:
         alerts.sort(key=lambda alert: (severity_rank.get(alert.severity, 9), alert.code, alert.sensor_id or ""))
         if any(alert.severity == "critical" for alert in alerts):
             status = "critical"
-        elif alerts:
-            status = "warning"
         elif not latest:
             status = "unknown"
+        elif alerts or len(fresh_sensor_ids) < len(self._sensors):
+            status = "warning"
         else:
             status = "healthy"
 

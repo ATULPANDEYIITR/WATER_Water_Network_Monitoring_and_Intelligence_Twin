@@ -9,6 +9,7 @@ from typing import Any, Mapping
 
 from .errors import ConfigurationError
 from .models import LeakRule, NetworkConfig, Node, Pipe, Sensor
+from .json_utils import load_json_file
 
 SUPPORTED_METRICS = {"flow", "pressure", "level", "turbidity", "chlorine", "ph"}
 NODE_KINDS = {"reservoir", "tank", "junction"}
@@ -35,7 +36,10 @@ def _text(value: Any, context: str) -> str:
 def _number(value: Any, context: str, *, minimum: float | None = None, exclusive: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ConfigurationError(f"{context} must be a number")
-    result = float(value)
+    try:
+        result = float(value)
+    except OverflowError as exc:
+        raise ConfigurationError(f"{context} is outside the supported numeric range") from exc
     if not math.isfinite(result):
         raise ConfigurationError(f"{context} must be finite")
     if minimum is not None and (result <= minimum if exclusive else result < minimum):
@@ -63,13 +67,7 @@ def _unique(items: list[Any], context: str, field: str = "id") -> None:
 def load_network_config(path: str | Path) -> NetworkConfig:
     """Load and validate a water network JSON configuration file."""
     source = Path(path)
-    try:
-        with source.open("r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-    except OSError as exc:
-        raise ConfigurationError(f"Cannot read network configuration {source}: {exc}") from exc
-    except json.JSONDecodeError as exc:
-        raise ConfigurationError(f"Invalid JSON in network configuration {source}: {exc}") from exc
+    payload = load_json_file(source, error_type=ConfigurationError, description="network configuration")
 
     root = _object(payload, "network configuration")
     name = _text(root.get("name"), "network configuration.name")
@@ -149,6 +147,22 @@ def load_network_config(path: str | Path) -> NetworkConfig:
             raise ConfigurationError(f"sensors[{index}] critical_low must be <= warning_low")
         if warning_high is not None and critical_high is not None and warning_high > critical_high:
             raise ConfigurationError(f"sensors[{index}] warning_high must be <= critical_high")
+        if expected is not None and min_value is not None and expected < min_value:
+            raise ConfigurationError(f"sensors[{index}] expected must be >= min_value")
+        if expected is not None and max_value is not None and expected > max_value:
+            raise ConfigurationError(f"sensors[{index}] expected must be <= max_value")
+        for threshold_name, threshold_value in (
+            ("warning_low", warning_low),
+            ("critical_low", critical_low),
+            ("warning_high", warning_high),
+            ("critical_high", critical_high),
+        ):
+            if threshold_value is None:
+                continue
+            if min_value is not None and threshold_value < min_value:
+                raise ConfigurationError(f"sensors[{index}] {threshold_name} must be >= min_value")
+            if max_value is not None and threshold_value > max_value:
+                raise ConfigurationError(f"sensors[{index}] {threshold_name} must be <= max_value")
         sensors.append(Sensor(
             id=_text(item.get("id"), f"sensors[{index}].id"),
             name=_text(item.get("name"), f"sensors[{index}].name"),

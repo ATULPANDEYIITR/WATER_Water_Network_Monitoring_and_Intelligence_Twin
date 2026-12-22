@@ -179,7 +179,10 @@ def parse_readings(payload: Any, valid_sensor_ids: set[str]) -> tuple[Reading, .
         raw_value = item.get("value")
         if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
             raise TelemetryError(f"{context}: value must be a finite number")
-        value = float(raw_value)
+        try:
+            value = float(raw_value)
+        except OverflowError as exc:
+            raise TelemetryError(f"{context}: value is outside the supported numeric range") from exc
         if not math.isfinite(value):
             raise TelemetryError(f"{context}: value must be a finite number")
         identity = (sensor_id, timestamp)

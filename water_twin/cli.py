@@ -13,6 +13,7 @@ from .config import load_network_config
 from .engine import MonitoringEngine
 from .errors import WaterTwinError
 from .models import parse_readings, parse_timestamp
+from .json_utils import load_json_file
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_NETWORK = ROOT / "data" / "network.json"
@@ -21,13 +22,7 @@ DEFAULT_TELEMETRY = ROOT / "data" / "telemetry.json"
 
 def _load_telemetry(path: str | Path, sensor_ids: set[str]):
     source = Path(path)
-    try:
-        with source.open("r", encoding="utf-8") as handle:
-            payload: Any = json.load(handle)
-    except OSError as exc:
-        raise WaterTwinError(f"Cannot read telemetry file {source}: {exc}") from exc
-    except json.JSONDecodeError as exc:
-        raise WaterTwinError(f"Invalid JSON in telemetry file {source}: {exc}") from exc
+    payload = load_json_file(source, error_type=WaterTwinError, description="telemetry file")
     return parse_readings(payload, sensor_ids)
 
 
@@ -102,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
             destination.write_text(rendered + "\n", encoding="utf-8")
         print(rendered)
         return 2 if report.status == "critical" else 0
-    except WaterTwinError as exc:
+    except (WaterTwinError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
