@@ -30,3 +30,8 @@
 - Confirm the GitHub Actions workflow result after the CI workflow is pushed.
 - Fresh-clone verification is blocked in the execution container because outbound DNS/network access to GitHub is unavailable.
 - Tag a release only after the remote CI and clean-clone verification gates pass.
+
+- Additional hardening commits now on `main`: `40bbb81` (telemetry completeness, strict JSON, numeric bounds, CLI write errors, regression tests) and `98ab6ed` (isolated/disconnected topology handling and negative CTest).
+- A new GitHub Actions run is pending for these commits; its result must be checked before release.
+- The application is a command-line monitoring tool, not an HTTP service. Docker is the deployment artifact; no live URL is appropriate without building a separate service or dashboard.
+- Release creation will be automated after successful CI using the repository's built-in GitHub Actions token with narrowly scoped contents-write permission; no external credential or registry is needed.

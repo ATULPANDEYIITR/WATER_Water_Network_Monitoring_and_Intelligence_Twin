@@ -12,6 +12,7 @@
 ## Exit codes
 
 - Python CLI `0`: report generated; status is healthy, warning, or unknown.
+- Partial sensor coverage produces a warning. No sensor readings produce an unknown report with a missing-data finding.
 - Python CLI `1`: input, configuration, or telemetry error.
 - Python CLI `2`: report generated with at least one critical finding.
 - Native topology checker: `0` for a connected topology, `1` for invalid input, `2` for a disconnected topology, and `64` for invalid command-line arguments.

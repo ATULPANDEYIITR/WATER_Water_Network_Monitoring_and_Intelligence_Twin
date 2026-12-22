@@ -21,3 +21,7 @@
 This release implements a threshold-based monitoring twin. It does not solve hydraulic equations, estimate pipe roughness, infer demand, calibrate sensors, or prove a leak. A `POSSIBLE_LEAK` finding means only that a configured fresh flow reading is high while its paired pressure reading is low. The operator must verify the event with independent measurements and field procedures.
 
 The bundled network and telemetry are synthetic. They are safe examples and must not be used as operating thresholds for a real distribution system. The application is read-only and has no PLC, pump, valve, SCADA, or actuator integration.
+
+## Additional input and telemetry safeguards
+
+Duplicate JSON object keys and non-standard JSON numeric constants are rejected before domain validation. Missing configured sensors generate an explicit warning, and partial sensor coverage is never classified as healthy.

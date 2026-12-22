@@ -8,6 +8,7 @@ A read-only, configurable monitoring twin for water distribution networks. It va
 
 - JSON network model for reservoirs, tanks, junctions, pipes, and sensors.
 - Strict validation of identifiers, pipe dimensions, topology references, metric types, threshold ordering, and leak-rule references.
+- Strict JSON parsing rejects duplicate object keys and non-standard numeric constants.
 - Timezone-aware telemetry parsing with finite-number, sensor-identity, and duplicate-reading checks.
 - Freshness checks that report stale sensors and exclude stale observations from value and leak-screen evaluation.
 - Configurable hard limits, low/high operating limits, and percentage deviation from a configured baseline.
@@ -65,7 +66,7 @@ python main.py monitor --network data/network.json --telemetry data/telemetry.js
   --as-of 2026-12-22T14:00:00+00:00 --format json
 ```
 
-The report includes network status, asset counts, configured/reporting sensor counts, alert counts, and individual findings. `unknown` means no sensor readings were supplied. A stale sensor is reported as a warning and its value is not used for threshold or leak screening.
+The report includes network status, asset counts, configured/reporting sensor counts, alert counts, and individual findings. `unknown` means no sensor readings were supplied. Partial sensor coverage produces a warning with a `MISSING_SENSOR_DATA` finding; it cannot be reported as healthy. A stale sensor is reported as a warning and its value is not used for threshold or leak screening.
 
 ## Configuration
 
@@ -113,6 +114,9 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ./build/water_topology_check data/topology_nodes.csv data/topology_pipes.csv
 ctest --test-dir build --output-on-failure
+
+# CTest also verifies that disconnected/isolated nodes are rejected.
+
 ```
 
 CSV files must use the exact headers `id,name,kind` for nodes and `id,from_node,to_node,length_m,diameter_mm` for pipes. Keep fields comma-free; the utility intentionally uses a simple CSV format. Node kinds are `reservoir`, `tank`, or `junction`.
