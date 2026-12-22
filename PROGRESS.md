@@ -33,3 +33,6 @@
 
 - Replace synthetic topology, sensor mappings, baselines, thresholds, and telemetry with approved data from the real water network before operational use.
 - Production deployment to a specific operator environment requires a designated host and approved telemetry source. This release remains read-only and has no SCADA/PLC/actuator integration.
+
+- Added a per-sensor inventory to monitoring reports and console output, including condition, latest value, unit, timestamp, age, and alert codes. Package version is aligned with the pending `v1.0.3` release.
+- The next release is conditional on the current-main CI run and guarded release workflow.

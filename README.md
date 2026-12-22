@@ -13,6 +13,7 @@ A read-only, configurable monitoring twin for water distribution networks. It va
 - Freshness checks that report stale sensors and exclude stale observations from value and leak-screen evaluation.
 - Configurable hard limits, low/high operating limits, and percentage deviation from a configured baseline.
 - Conservative `POSSIBLE_LEAK` screening requiring concurrent fresh high-flow and low-pressure signals.
+- Per-sensor status inventory with latest value, unit, last timestamp, freshness age, and alert codes.
 - Human-readable and JSON reports, deterministic sample data, unit/integration tests, and GitHub Actions CI.
 - Optional C++17 topology checker for node/pipe CSV exports.
 
@@ -66,7 +67,7 @@ python main.py monitor --network data/network.json --telemetry data/telemetry.js
   --as-of 2026-12-22T14:00:00+00:00 --format json
 ```
 
-The report includes network status, asset counts, configured/reporting sensor counts, alert counts, and individual findings. `unknown` means no sensor readings were supplied. Partial sensor coverage produces a warning with a `MISSING_SENSOR_DATA` finding; it cannot be reported as healthy. A stale sensor is reported as a warning and its value is not used for threshold or leak screening.
+The report includes network status, asset counts, configured/reporting sensor counts, a per-sensor inventory with the latest value and status, alert counts, and individual findings. `unknown` means no sensor readings were supplied. Partial sensor coverage produces a warning with a `MISSING_SENSOR_DATA` finding; it cannot be reported as healthy. A stale sensor is reported as a warning and its value is not used for threshold or leak screening.
 
 ## Configuration
 

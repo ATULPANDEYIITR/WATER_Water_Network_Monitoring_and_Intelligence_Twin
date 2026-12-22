@@ -13,6 +13,7 @@ Build a practical, auditable monitoring twin for water distribution networks. Th
 - [x] Flag stale telemetry and avoid treating stale values as current operating conditions.
 - [x] Ensure partial sensor coverage produces a warning and cannot be reported as healthy.
 - [x] Require paired flow/pressure leak-screen readings to fall within a configurable time window.
+- [x] Include a per-sensor status inventory in text and JSON monitoring reports.
 - [x] Screen for a possible leak only when high flow and low pressure are both present and fresh.
 - [x] Provide deterministic bundled sample data and text/JSON command-line reports.
 - [x] Add 28 Python unit and CLI integration tests covering normal, alert, invalid, stale, partial-coverage, and edge cases.

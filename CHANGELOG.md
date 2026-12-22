@@ -21,3 +21,9 @@
 - Require paired leak-screen readings to be fresh and within a configurable timestamp difference (60 seconds by default).
 - Report `LEAK_SCREEN_TIME_SKEW` and skip leak screening when paired readings are too far apart.
 - Add regression tests for both valid and invalid paired timestamp windows.
+
+## 1.0.3 - 2026-12-22
+
+- Add per-sensor status snapshots to console and JSON monitoring reports.
+- Include each sensor's latest value, timestamp, age, unit, state, and associated alert codes.
+- Align the package version with the release version.

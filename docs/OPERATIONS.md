@@ -25,3 +25,7 @@
 - Review alert rates and false positives with water-network operators before production monitoring.
 - Keep telemetry exports and generated reports under the organization's data retention and access controls.
 - Do not connect this version to control systems. It has no actuator interface or automated remediation.
+
+## Sensor inventory
+
+Every monitoring report includes one entry per configured sensor. Review `status`, `latest_value`, `last_reading_at`, and `age_seconds` before interpreting aggregate network status. A `missing` sensor has supplied no reading; a `stale` sensor has a reading outside the configured freshness window. Alert codes attached to a sensor explain why its state is `warning` or `critical`.

@@ -184,6 +184,7 @@ class MonitoringEngineTests(unittest.TestCase):
         self.assertEqual(report.status, "unknown")
         self.assertEqual(report.sensors_reporting, 0)
         self.assertIn("MISSING_SENSOR_DATA", {alert.code for alert in report.alerts})
+        self.assertTrue(all(item.status == "missing" for item in report.sensor_states))
 
     def test_partial_sensor_coverage_cannot_be_healthy(self):
         from water_twin.models import Reading
@@ -225,6 +226,9 @@ class MonitoringEngineTests(unittest.TestCase):
         )
         self.assertEqual(report.status, "critical")
         self.assertEqual(report.alerts[0].code, "ABOVE_HARD_LIMIT")
+        state = next(item for item in report.sensor_states if item.sensor_id == "turbidity-east-outlet")
+        self.assertEqual(state.status, "critical")
+        self.assertEqual(state.latest_value, 6.0)
 
     def test_normal_values_produce_healthy_status(self):
         from water_twin.models import Reading
