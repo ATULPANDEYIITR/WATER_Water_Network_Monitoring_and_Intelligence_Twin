@@ -27,6 +27,6 @@
 
 ## Pending
 
-- Confirm the GitHub Actions workflow result after the CI workflow is pushed.
-- Fresh-clone verification is blocked in the execution container because outbound DNS/network access to GitHub is unavailable.
-- Tag a release only after the remote CI and clean-clone verification gates pass.
+- Confirmed GitHub Actions run 51080462411 completed successfully: Python 3.11/3.12/3.13, C++17/CMake/CTest, and Docker build/container smoke test all passed.
+- A separate local fresh clone could not be run because outbound DNS/network access to github.com is unavailable in the execution container. GitHub Actions did check out the pushed commit on a fresh hosted runner and completed all jobs successfully.
+- Release tag remains pending: the available GitHub write tools do not expose tag creation. No release was published.
