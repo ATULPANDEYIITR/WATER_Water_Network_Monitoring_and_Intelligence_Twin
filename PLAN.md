@@ -6,7 +6,7 @@ Build a practical, auditable monitoring twin for water distribution networks. Th
 
 ## Definition of done
 
-- [x] Document the system scope, assumptions, operating limits, and operator workflow.
+- [x] Document system scope, assumptions, operating limits, and operator workflow.
 - [x] Validate network nodes, pipes, sensors, operating limits, and cross-references.
 - [x] Parse timezone-aware telemetry and reject unknown sensors, duplicate timestamps, invalid numbers, duplicate JSON keys, and malformed input.
 - [x] Evaluate fresh sensor readings against hard limits and configured operating thresholds.
@@ -14,28 +14,31 @@ Build a practical, auditable monitoring twin for water distribution networks. Th
 - [x] Ensure partial sensor coverage produces a warning and cannot be reported as healthy.
 - [x] Screen for a possible leak only when high flow and low pressure are both present and fresh.
 - [x] Provide deterministic bundled sample data and text/JSON command-line reports.
-- [x] Add unit and CLI integration tests for normal, alert, invalid, stale, partial-coverage, and edge cases.
-- [x] Add CI for Python 3.11-3.13, native C++ compilation, and container build/run.
+- [x] Add 28 Python unit and CLI integration tests covering normal, alert, invalid, stale, partial-coverage, and edge cases.
+- [x] Add CI for Python 3.11-3.13, native C++ compilation, topology checks, and container build/run.
 - [x] Add positive and negative topology tests, including disconnected and isolated nodes.
-- [x] Document setup, commands, configuration, architecture, deployment packaging, and troubleshooting.
+- [x] Document setup, commands, configuration, architecture, container deployment, and troubleshooting.
 - [x] Add a non-root container build and CI smoke test.
-- [x] Verify the latest clean GitHub-hosted checkout and complete CI run (51085729846; all five jobs passed).
-- [x] Add guarded release automation that only releases the exact current `main` commit after CI succeeds.
-- [x] Publish release `v1.0.1` and verify its tag points to the tested release commit.
-- [x] Preserve the original repository state on the backup branch.
-- [ ] Create and verify the `backup-before-agent` tag at the original commit.
+- [x] Perform clean GitHub-hosted checkout and README-equivalent verification.
+- [x] Publish GitHub release `v1.0.1` after successful CI.
+- [x] Tag the original repository state as `backup-before-agent` and preserve it on a backup branch.
+- [x] Verify final CI run 51086363679; all five jobs passed.
 
 ## Prioritized milestones
 
-1. **M1 - Core monitoring:** configuration schema, telemetry validation, monitoring engine, deterministic demo.
+1. **M1 - Core monitoring:** configuration, telemetry validation, monitoring engine, deterministic demonstration.
 2. **M2 - Quality gates:** unit/integration tests, native topology checks, multi-version CI, container smoke test.
-3. **M3 - Operations:** README, architecture, operational limits, changelog, environment example, ignore rules, container packaging, and progress log.
-4. **M4 - Release verification:** create `v1.0.1` only after successful CI for the current `main` commit and verify the resulting tag/release.
+3. **M3 - Operations:** README, architecture, operating limits, changelog, environment example, ignore rules, container packaging, and progress log.
+4. **M4 - Release verification:** release v1.0.1 published after current-main CI; original-state branch and tag checked.
 
 ## Assumptions
 
 - Python 3.11+ is the primary runtime and the standard library is sufficient for the initial monitoring baseline.
-- The JSON configuration is the source of network topology and calibrated thresholds.
-- Sensor expected values and thresholds are operator-supplied configuration, not values inferred by the software.
+- JSON configuration is the source of network topology and calibrated thresholds.
+- Sensor baselines and thresholds are operator-supplied, not inferred by the software.
 - The included network and telemetry are synthetic demonstration data only.
-- The system is read-only: it does not connect to pumps, valves, PLCs, SCADA, or treatment controls.
+- The application is read-only and does not connect to pumps, valves, PLCs, SCADA, or treatment controls.
+
+## Deployment boundary
+
+The delivered Docker image is the deployment package. This repository does not include an HTTP service or dashboard, and no live URL was configured. Publishing a registry image or deploying to a paid/externally hosted environment was intentionally not attempted because no existing approved target was available.

@@ -3,33 +3,31 @@
 ## Completed
 
 - Verified GitHub read/write permissions on the default `main` branch.
-- Preserved the original repository revision `be47de8583e8c1b753a01aebc0941fa035d15c0e` in the `backup-before-agent` branch. The guarded release workflow now also creates the matching backup tag.
-- Replaced the initialization-only code with a configurable Python water-network monitoring engine and CLI.
-- Added node, pipe, sensor, operating-limit, timestamp, freshness, water-quality, and paired flow/pressure screening logic.
+- Preserved the original repository revision `be47de8583e8c1b753a01aebc0941fa035d15c0e` in both the `backup-before-agent` branch and tag `backup-before-agent`.
+- Replaced the initialization-only source with a configurable Python water-network monitoring engine and CLI.
+- Added network nodes, pipes, sensor configuration, pressure/flow/level/water-quality thresholds, freshness evaluation, and paired high-flow/low-pressure screening.
 - Added explicit missing-sensor alerts so partial telemetry cannot be reported as healthy.
 - Added strict JSON parsing, numeric range checks, and controlled handling of report-output errors.
-- Added the C++17 network topology validator and negative tests for disconnected/isolated network data.
-- Added 28 Python unit/integration tests and two CTest topology tests.
-- Added GitHub Actions coverage for Python 3.11-3.13, C++17/CMake, and Docker build/run.
-- Added non-root Docker packaging, synthetic sample data, operator documentation, architecture documentation, README, plan, and changelog.
-- GitHub Actions run 51085729846 passed all five jobs for commit 0f2bcf2870767283d0eb05c44a5f3a5cc8e474f6.
+- Added a C++17 network topology validator with connected/disconnected/isolated topology tests.
+- Added 28 Python unit and CLI integration tests and two CTest checks.
+- Added GitHub Actions coverage for Python 3.11, 3.12, and 3.13, C++17/CMake, and Docker build/run.
+- Added a non-root Docker image, synthetic sample data, README, architecture and operations documentation, plan, changelog, and environment example.
+- Published GitHub release [v1.0.1](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/releases/tag/v1.0.1). Its tag points to `09377f213a22440bca7879e8a3f5dda1ca8c3416`.
+- Verified that `backup-before-agent` branch and tag both point to original commit `be47de8583e8c1b753a01aebc0941fa035d15c0e`.
+- Latest full CI run [51086363679](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/actions/runs/51086363679) passed all five jobs for `main` commit `3be6d7bc9fd2aa1391ac1554237505981b9496d2`.
+- Release automation run [51086520071](https://github.com/ATULPANDEYIITR/WATER_Water_Network_Monitoring_and_Intelligence_Twin/actions/runs/51086520071) successfully created the backup tag and verified the existing release.
 
-## Decisions
+## Decisions and boundaries
 
 - Python standard library only to keep runtime dependencies minimal.
-- Network baselines and thresholds remain operator-configured; sample values are synthetic and are not suitable for real operations.
-- A possible-leak finding is only a screening indicator, not a diagnosis or control instruction.
+- Network baselines and thresholds remain operator-configured; bundled values are synthetic and are not suitable for real operations.
+- A possible-leak finding is a screening indicator, not a diagnosis or control instruction.
 - Stale telemetry is excluded from value and leak screening; absent telemetry is reported separately.
-- The application is a command-line monitoring tool, not an HTTP service. The Docker image is the deployment artifact. No live URL is appropriate without adding and hosting a separate service or dashboard.
-- Do not publish a container to a registry or change service/package visibility. No paid hosting or new cost is introduced.
+- This repository is a command-line monitoring application, not an HTTP service. The Docker image is the deployable artifact. There is no live URL because no web server, dashboard, cloud host, or existing deployment configuration is part of the project.
+- No container registry publication, visibility change, paid hosting, or external credential was introduced.
+- A local `git clone` could not resolve `github.com` in this execution environment. The latest GitHub-hosted CI run performed a fresh checkout and tested the pushed source.
 
-## Verification
+## Remaining operational work
 
-- GitHub Actions checked out the current pushed commit in a fresh hosted runner and ran the Python test suite, network validation, sample monitoring report, C++ build/tests, and container build/smoke test.
-- A separate local `git clone` was blocked because this execution environment cannot resolve `github.com`; the clean hosted checkout provides the fresh-source verification.
-- Earlier CI runs also passed after the telemetry-hardening commit 40bbb818d183eeedc2216bee7bc979ab9d69009a and topology-test commit 98ab6ede2c0449b6eef8f35373cfa64948548a85.
-
-## Pending
-
-- Verify that the guarded release workflow creates the `backup-before-agent` tag pointing to the original commit.
-- Confirm the backup tag remains unchanged after creation.
+- Replace synthetic topology, sensor mappings, baselines, thresholds, and telemetry with approved data from the real water network before operational use.
+- Production deployment to a specific operator environment requires a designated host and approved telemetry source. This release remains read-only and has no SCADA/PLC/actuator integration.
