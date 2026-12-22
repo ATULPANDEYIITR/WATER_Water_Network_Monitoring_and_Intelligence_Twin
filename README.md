@@ -142,7 +142,7 @@ Run all Python unit and CLI integration tests:
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the test suite on Python 3.11, 3.12, and 3.13, validates the sample network, runs the synthetic demo, builds the C++17 utility, and runs its CTest smoke test. It also builds and smoke-tests the non-root container image.
+GitHub Actions runs the test suite on Python 3.11, 3.12, and 3.13, validates the sample network, runs the synthetic demo, builds the C++17 utility, and runs its CTest checks. It also builds and smoke-tests the non-root container image. A separate guarded release workflow creates the versioned tag and GitHub release only after CI succeeds for the exact current `main` commit.
 
 ## Architecture and operations
 

@@ -2,36 +2,34 @@
 
 ## Completed
 
-- Verified read and push permissions for the `main` branch.
-- Captured the original revision `be47de8583e8c1b753a01aebc0941fa035d15c0e` in the `backup-before-agent` branch.
-- Inspected the initial source files, commit history, issues, pull requests, releases, and Actions runs.
-- Confirmed the baseline Python entry point ran and the original C++ placeholder configured, compiled, and ran.
-- Implemented the Python configuration model, telemetry parser, monitoring engine, CLI, sample network, and synthetic telemetry.
-- Added threshold alerts, stale-data handling, and paired flow/pressure screening for possible leaks.
-- Added the C++17 CSV topology validation utility and connected sample network.
-- Added 22 Python unit/integration tests and a CTest smoke test.
-- Added GitHub Actions jobs for Python 3.11-3.13, C++17/CMake, and the container image.
-- Added a non-root Docker image, README, architecture and operations guides, plan, changelog, environment example, and ignore rules.
-- Local verification: 22/22 Python tests passed; network validation, sample demo, C++ build, CTest, bytecode compilation, and CI YAML parsing passed.
-- A common credential/private-key pattern scan returned no matches.
+- Verified GitHub read/write permissions on the default `main` branch.
+- Preserved the original repository revision `be47de8583e8c1b753a01aebc0941fa035d15c0e` in the `backup-before-agent` branch.
+- Replaced the initialization-only code with a configurable Python water-network monitoring engine and CLI.
+- Added node, pipe, sensor, operating-limit, timestamp, freshness, water-quality, and paired flow/pressure screening logic.
+- Added explicit missing-sensor alerts so partial telemetry cannot be reported as healthy.
+- Added strict JSON parsing, numeric range checks, and controlled handling of report-output errors.
+- Added the C++17 network topology validator and negative tests for disconnected/isolated network data.
+- Added 28 Python unit/integration tests and two CTest topology tests.
+- Added GitHub Actions coverage for Python 3.11-3.13, C++17/CMake, and Docker build/run.
+- Added non-root Docker packaging, synthetic sample data, operator documentation, architecture documentation, README, plan, and changelog.
+- GitHub Actions run 51085729846 passed all five jobs for commit 0f2bcf2870767283d0eb05c44a5f3a5cc8e474f6.
 
 ## Decisions
 
-- Python standard library only: avoids runtime dependency installation and supports a reproducible baseline.
-- Monitoring rules are configured by the operator; they are not silently inferred from demo values.
-- The leak output is a screening indicator, not a leak diagnosis. It requires concurrent fresh high-flow and low-pressure readings.
-- Stale values are reported separately and excluded from threshold/leak evaluation.
-- Synthetic demonstration data is clearly labeled and cannot trigger any external control action.
-- The available GitHub connection does not expose a tag-creation action; a backup branch was created instead. Release tagging remains pending.
-- Docker is not installed in the local execution container; the image build is delegated to the GitHub Actions runner.
+- Python standard library only to keep runtime dependencies minimal.
+- Network baselines and thresholds remain operator-configured; sample values are synthetic and are not suitable for real operations.
+- A possible-leak finding is only a screening indicator, not a diagnosis or control instruction.
+- Stale telemetry is excluded from value and leak screening; absent telemetry is reported separately.
+- The application is a command-line monitoring tool, not an HTTP service. The Docker image is the deployment artifact. No live URL is appropriate without adding and hosting a separate service or dashboard.
+- Do not publish a container to a registry or change service/package visibility. No paid hosting or new cost is introduced.
+
+## Verification
+
+- GitHub Actions checked out the current pushed commit in a fresh hosted runner and ran the Python test suite, network validation, sample monitoring report, C++ build/tests, and container build/smoke test.
+- A separate local `git clone` was blocked because this execution environment cannot resolve `github.com`; the clean hosted checkout provides the fresh-source verification.
+- Earlier CI runs also passed after the telemetry-hardening commit 40bbb818d183eeedc2216bee7bc979ab9d69009a and topology-test commit 98ab6ede2c0449b6eef8f35373cfa64948548a85.
 
 ## Pending
 
-- Confirm the GitHub Actions workflow result after the CI workflow is pushed.
-- Fresh-clone verification is blocked in the execution container because outbound DNS/network access to GitHub is unavailable.
-- Tag a release only after the remote CI and clean-clone verification gates pass.
-
-- Additional hardening commits now on `main`: `40bbb81` (telemetry completeness, strict JSON, numeric bounds, CLI write errors, regression tests) and `98ab6ed` (isolated/disconnected topology handling and negative CTest).
-- A new GitHub Actions run is pending for these commits; its result must be checked before release.
-- The application is a command-line monitoring tool, not an HTTP service. Docker is the deployment artifact; no live URL is appropriate without building a separate service or dashboard.
-- Release creation will be automated after successful CI using the repository's built-in GitHub Actions token with narrowly scoped contents-write permission; no external credential or registry is needed.
+- Verify the release workflow added in this change creates tag `v1.0.1` and the corresponding GitHub release after the next successful CI run.
+- Confirm the release workflow has contents-write permission in the repository's Actions settings; it uses only the built-in GitHub token and no external secret.

@@ -1,0 +1,53 @@
+name: Publish release after successful CI
+
+on:
+  workflow_run:
+    workflows:
+      - Continuous integration
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-v1.0.1
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm CI commit is still the main branch tip
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$current_sha" != "$TARGET_SHA" ]]; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping release for superseded commit $TARGET_SHA."
+            exit 0
+          fi
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create v1.0.1 tag and GitHub release
+        if: steps.target.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+          VERSION: v1.0.1
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists; leaving it unchanged."
+            exit 0
+          fi
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$TARGET_SHA" \
+            --title "WATER $VERSION" \
+            --notes "WATER $VERSION introduces strict telemetry validation, missing-sensor coverage alerts, threshold-based monitoring, conservative leak screening, and native topology checks. The bundled network and telemetry are synthetic examples. This release is a read-only monitoring CLI, not a calibrated hydraulic solver or a control system."
