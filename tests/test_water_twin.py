@@ -195,6 +195,9 @@ class MonitoringEngineTests(unittest.TestCase):
         missing = next(alert for alert in report.alerts if alert.code == "MISSING_SENSOR_DATA")
         self.assertIn("pressure-north", missing.message)
         self.assertEqual(report.sensors_reporting, 1)
+        sensor_states = {item.sensor_id: item for item in report.sensor_states}
+        self.assertEqual(sensor_states["flow-west-main"].status, "healthy")
+        self.assertEqual(sensor_states["pressure-north"].status, "missing")
 
     def test_stale_reading_is_flagged_and_not_used_for_value_rules(self):
         old = datetime.now(timezone.utc) - timedelta(hours=1)
@@ -205,6 +208,9 @@ class MonitoringEngineTests(unittest.TestCase):
         self.assertIn("MISSING_SENSOR_DATA", codes)
         self.assertEqual(report.sensors_reporting, 0)
         self.assertEqual(report.sensors_with_readings, 1)
+        flow_state = next(item for item in report.sensor_states if item.sensor_id == "flow-west-main")
+        self.assertEqual(flow_state.status, "stale")
+        self.assertEqual(flow_state.latest_value, 125.0)
 
     def test_future_reading_is_rejected(self):
         from water_twin.models import Reading
@@ -232,6 +238,12 @@ class MonitoringEngineTests(unittest.TestCase):
         report = self.engine.evaluate(readings, as_of=self.as_of)
         self.assertEqual(report.status, "healthy")
         self.assertEqual(report.alerts, ())
+        sensors = report.to_dict()["sensors"]
+        self.assertEqual(len(sensors), 5)
+        self.assertTrue(all(item["status"] == "healthy" for item in sensors))
+        flow_state = next(item for item in sensors if item["sensor_id"] == "flow-west-main")
+        self.assertEqual(flow_state["latest_value"], 85.0)
+        self.assertEqual(flow_state["unit"], "L/s")
 
     def test_leak_rule_requires_both_fresh_signals(self):
         from water_twin.models import Reading
@@ -286,6 +298,8 @@ class CliTests(unittest.TestCase):
         parsed = json.loads(output.getvalue())
         self.assertEqual(parsed["network"], "Demo Municipal Water Distribution Network")
         self.assertIn("POSSIBLE_LEAK", {item["code"] for item in parsed["alerts"]})
+        self.assertEqual(len(parsed["sensors"]), 5)
+        self.assertIn("status", parsed["sensors"][0])
 
     def test_telemetry_duplicate_json_keys_are_rejected(self):
         from water_twin.cli import _load_telemetry

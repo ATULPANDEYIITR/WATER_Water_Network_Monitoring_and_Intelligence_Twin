@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import math
 
 from .errors import TelemetryError
-from .models import Alert, MonitoringReport, NetworkConfig, Reading, Sensor
+from .models import Alert, MonitoringReport, NetworkConfig, Reading, Sensor, SensorSnapshot
 
 
 class MonitoringEngine:
@@ -139,6 +139,47 @@ class MonitoringEngine:
         else:
             status = "healthy"
 
+        alerts_by_sensor: dict[str, list[Alert]] = {}
+        for item in alerts:
+            if item.sensor_id is not None:
+                alerts_by_sensor.setdefault(item.sensor_id, []).append(item)
+
+        sensor_states: list[SensorSnapshot] = []
+        for sensor in self.network.sensors:
+            reading = latest.get(sensor.id)
+            sensor_alerts = alerts_by_sensor.get(sensor.id, [])
+            if reading is None:
+                sensor_status = "missing"
+                latest_value = None
+                last_reading_at = None
+                age_seconds = None
+                alert_codes = ("MISSING_SENSOR_DATA",)
+            else:
+                latest_value = reading.value
+                last_reading_at = reading.timestamp
+                age_seconds = round((evaluation_time - reading.timestamp).total_seconds(), 2)
+                alert_codes = tuple(sorted({item.code for item in sensor_alerts}))
+                if sensor.id not in fresh_sensor_ids:
+                    sensor_status = "stale"
+                elif any(item.severity == "critical" for item in sensor_alerts):
+                    sensor_status = "critical"
+                elif sensor_alerts:
+                    sensor_status = "warning"
+                else:
+                    sensor_status = "healthy"
+            sensor_states.append(SensorSnapshot(
+                sensor_id=sensor.id,
+                name=sensor.name,
+                asset_id=sensor.asset_id,
+                metric=sensor.metric,
+                unit=sensor.unit,
+                status=sensor_status,
+                latest_value=latest_value,
+                last_reading_at=last_reading_at,
+                age_seconds=age_seconds,
+                alert_codes=alert_codes,
+            ))
+
         return MonitoringReport(
             network_name=self.network.name,
             generated_at=evaluation_time,
@@ -150,6 +191,7 @@ class MonitoringEngine:
             sensors_with_readings=len(latest),
             readings_received=len(normalized),
             alerts=tuple(alerts),
+            sensor_states=tuple(sensor_states),
         )
 
     @staticmethod

@@ -38,6 +38,15 @@ def _render_text(report) -> str:
         (f"Alerts: {data['alert_counts']['critical']} critical, "
          f"{data['alert_counts']['warning']} warning"),
     ]
+    lines.append("Sensor status:")
+    for sensor in report.sensor_states:
+        value_text = (
+            f"{sensor.latest_value:g} {sensor.unit}"
+            if sensor.latest_value is not None else "no reading"
+        )
+        age_text = f", {sensor.age_seconds:g}s old" if sensor.age_seconds is not None else ""
+        lines.append(f"  [{sensor.status.upper()}] {sensor.sensor_id}: {value_text}{age_text}")
+
     if report.alerts:
         lines.append("Findings:")
         for item in report.alerts:

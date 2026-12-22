@@ -110,6 +110,34 @@ class Alert:
 
 
 @dataclass(frozen=True)
+class SensorSnapshot:
+    sensor_id: str
+    name: str
+    asset_id: str
+    metric: str
+    unit: str
+    status: str
+    latest_value: float | None
+    last_reading_at: datetime | None
+    age_seconds: float | None
+    alert_codes: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "sensor_id": self.sensor_id,
+            "name": self.name,
+            "asset_id": self.asset_id,
+            "metric": self.metric,
+            "unit": self.unit,
+            "status": self.status,
+            "latest_value": self.latest_value,
+            "last_reading_at": self.last_reading_at.isoformat() if self.last_reading_at else None,
+            "age_seconds": self.age_seconds,
+            "alert_codes": list(self.alert_codes),
+        }
+
+
+@dataclass(frozen=True)
 class MonitoringReport:
     network_name: str
     generated_at: datetime
@@ -121,6 +149,7 @@ class MonitoringReport:
     sensors_with_readings: int
     readings_received: int
     alerts: tuple[Alert, ...]
+    sensor_states: tuple[SensorSnapshot, ...]
 
     def to_dict(self) -> dict[str, Any]:
         counts = {
@@ -140,6 +169,7 @@ class MonitoringReport:
                 "readings_received": self.readings_received,
             },
             "alert_counts": counts,
+            "sensors": [sensor.to_dict() for sensor in self.sensor_states],
             "alerts": [alert.to_dict() for alert in self.alerts],
         }
 
