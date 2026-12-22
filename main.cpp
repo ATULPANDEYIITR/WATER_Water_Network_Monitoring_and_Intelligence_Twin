@@ -127,12 +127,13 @@ int run(const std::string& nodes_path, const std::string& pipes_path) {
         }
     }
 
-    std::cout << "Water network topology check: " << (components == 1 ? "VALID" : "WARNING") << '\n';
+    const bool connected = components == 1 && isolated_nodes == 0;
+    std::cout << "Water network topology check: " << (connected ? "VALID" : "WARNING") << '\n';
     std::cout << "Nodes: " << nodes.size() << " | Pipes: " << pipe_ids.size()
               << " | Connected components: " << components
               << " | Isolated nodes: " << isolated_nodes << '\n';
-    if (components != 1) {
-        std::cout << "Review disconnected network sections before using this topology.\n";
+    if (!connected) {
+        std::cout << "Review disconnected or isolated network nodes before using this topology.\n";
         return 2;
     }
     return 0;

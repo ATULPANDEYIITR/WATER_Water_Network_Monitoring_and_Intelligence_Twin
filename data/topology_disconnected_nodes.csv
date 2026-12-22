@@ -1,0 +1,4 @@
+id,name,kind
+reservoir-west,West reservoir,reservoir
+junction-north,North sector,junction
+isolated-east,Isolated east node,junction

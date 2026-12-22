@@ -16,3 +16,13 @@ add_test(
         ${CMAKE_SOURCE_DIR}/data/topology_nodes.csv
         ${CMAKE_SOURCE_DIR}/data/topology_pipes.csv
 )
+
+add_test(
+    NAME disconnected_topology_is_rejected
+    COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:water_topology_check>
+        -DNODES=${CMAKE_SOURCE_DIR}/data/topology_disconnected_nodes.csv
+        -DPIPES=${CMAKE_SOURCE_DIR}/data/topology_disconnected_pipes.csv
+        -DEXPECTED_EXIT=2
+        -P ${CMAKE_SOURCE_DIR}/tests/expect_topology_failure.cmake
+)
