@@ -7,6 +7,8 @@
 - Replaced the initialization-only source with a configurable Python water-network monitoring engine and CLI.
 - Added network nodes, pipes, sensor configuration, pressure/flow/level/water-quality thresholds, freshness evaluation, and paired high-flow/low-pressure screening.
 - Added explicit missing-sensor alerts so partial telemetry cannot be reported as healthy.
+- Added a configurable timestamp-skew limit for paired leak screening; fresh but poorly synchronized readings are surfaced as `LEAK_SCREEN_TIME_SKEW` and are not combined into a possible-leak result.
+- Added four regression tests for invalid timestamp windows and paired reading synchronization.
 - Added strict JSON parsing, numeric range checks, and controlled handling of report-output errors.
 - Added a C++17 network topology validator with connected/disconnected/isolated topology tests.
 - Added 28 Python unit and CLI integration tests and two CTest checks.

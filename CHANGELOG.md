@@ -15,3 +15,9 @@
 - Reject duplicate JSON object keys, non-standard numeric constants, and invalid threshold/baseline ranges.
 - Improved CLI file-write error handling and native topology checks for isolated nodes.
 - Added negative topology tests alongside the connected-network smoke test.
+
+## 1.0.2 - 2026-12-22
+
+- Require paired leak-screen readings to be fresh and within a configurable timestamp difference (60 seconds by default).
+- Report `LEAK_SCREEN_TIME_SKEW` and skip leak screening when paired readings are too far apart.
+- Add regression tests for both valid and invalid paired timestamp windows.

@@ -21,6 +21,7 @@
 
 - Start in shadow mode with synthetic or historical telemetry.
 - Validate units, timestamp synchronization, sensor mapping, and threshold provenance before interpreting alerts.
+- Investigate `LEAK_SCREEN_TIME_SKEW` findings. The paired readings exceeded the configured timestamp window, so the leak screen was skipped.
 - Review alert rates and false positives with water-network operators before production monitoring.
 - Keep telemetry exports and generated reports under the organization's data retention and access controls.
 - Do not connect this version to control systems. It has no actuator interface or automated remediation.

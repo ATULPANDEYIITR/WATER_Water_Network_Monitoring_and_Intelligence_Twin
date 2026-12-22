@@ -79,7 +79,7 @@ The main example is [`data/network.json`](data/network.json). Its top-level fiel
 | `nodes` | Unique node IDs, names, and kinds (`reservoir`, `tank`, `junction`). |
 | `pipes` | Unique pipe IDs, endpoint node IDs, length in metres, and diameter in millimetres. |
 | `sensors` | Sensor IDs, asset mapping, metric, unit, expected baseline, and optional bounds/thresholds. |
-| `leak_rules` | Optional paired flow/pressure screening rule IDs and ratios. |
+| `leak_rules` | Optional paired flow/pressure screening rule IDs, ratios, and maximum timestamp difference. |
 
 Supported metrics: `flow`, `pressure`, `level`, `turbidity`, `chlorine`, and `ph`. Sensor `asset_id` must refer to a configured node or pipe. All numeric values must be finite. Pipe length and diameter must be positive. Timestamps must include a timezone offset.
 
@@ -91,7 +91,7 @@ Sensor threshold fields are optional:
 - `expected`: operator-provided normal baseline.
 - `warning_deviation_pct` / `critical_deviation_pct`: absolute percentage deviation from a non-zero baseline.
 
-A leak rule must reference one configured `flow` sensor and one configured `pressure` sensor, both with expected baselines. `high_flow_ratio` must exceed `1`; `low_pressure_ratio` must be between `0` and `1`. The indicator is raised only when both latest readings are fresh and cross their respective ratios.
+A leak rule must reference one configured `flow` sensor and one configured `pressure` sensor, both with expected baselines. `high_flow_ratio` must exceed `1`; `low_pressure_ratio` must be between `0` and `1`. `max_time_skew_seconds` defaults to `60` and must be a positive whole number. Both latest readings must be fresh, within this timestamp difference, and cross their respective ratios. When both readings are fresh but too far apart, the report emits `LEAK_SCREEN_TIME_SKEW` and skips the paired leak screen rather than suggesting that no leak condition was observed.
 
 Telemetry is a JSON array. Each record must include the following fields; additional fields are ignored:
 

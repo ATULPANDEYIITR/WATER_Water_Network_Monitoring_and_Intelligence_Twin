@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-v1.0.1
+  group: release-v1.0.2
   cancel-in-progress: false
 
 jobs:
@@ -49,12 +49,12 @@ jobs:
             -f ref="refs/tags/backup-before-agent" \
             -f sha="$BACKUP_SHA" >/dev/null
 
-      - name: Create v1.0.1 tag and GitHub release
+      - name: Create v1.0.2 tag and GitHub release
         if: steps.target.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
-          VERSION: v1.0.1
+          VERSION: v1.0.2
         run: |
           set -euo pipefail
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

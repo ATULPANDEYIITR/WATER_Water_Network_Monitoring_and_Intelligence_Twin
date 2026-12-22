@@ -4,7 +4,7 @@
 
 - **Network configuration loader (`water_twin.config`)** reads the JSON network model and validates node kinds, pipe geometry, asset references, sensor metrics, threshold ordering, and leak-rule references.
 - **Telemetry parser (`water_twin.models`)** accepts timezone-aware ISO 8601 readings, finite numeric values, configured sensor identifiers, and unique sensor/timestamp pairs.
-- **Monitoring engine (`water_twin.engine`)** selects the latest observation per sensor, checks freshness, evaluates configured limits, and applies conservative paired flow/pressure leak screening.
+- **Monitoring engine (`water_twin.engine`)** selects the latest observation per sensor, checks freshness, evaluates configured limits, and applies conservative paired flow/pressure leak screening only when both sensor timestamps fall within the rule's configured maximum time difference.
 - **CLI (`water_twin.cli`)** exposes configuration validation and monitoring reports in text or JSON. It has no write path to field equipment.
 - **Native topology checker (`main.cpp`)** validates a CSV representation of node and pipe connectivity and reports connected components. It is a supporting topology utility, not a second telemetry engine.
 
@@ -25,3 +25,5 @@ The bundled network and telemetry are synthetic. They are safe examples and must
 ## Additional input and telemetry safeguards
 
 Duplicate JSON object keys and non-standard JSON numeric constants are rejected before domain validation. Missing configured sensors generate an explicit warning, and partial sensor coverage is never classified as healthy.
+
+A paired flow/pressure rule with measurements outside its configured time window emits `LEAK_SCREEN_TIME_SKEW` and does not emit a `POSSIBLE_LEAK` result for that pair.
