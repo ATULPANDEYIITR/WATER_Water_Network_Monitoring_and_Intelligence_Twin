@@ -1,0 +1,87 @@
+{
+  "name": "Demo Municipal Water Distribution Network",
+  "max_reading_age_seconds": 900,
+  "nodes": [
+    {"id": "reservoir-west", "name": "West treatment reservoir", "kind": "reservoir"},
+    {"id": "junction-north", "name": "North sector junction", "kind": "junction"},
+    {"id": "tank-central", "name": "Central balancing tank", "kind": "tank"},
+    {"id": "junction-east", "name": "East sector junction", "kind": "junction"}
+  ],
+  "pipes": [
+    {"id": "main-west-north", "name": "West to north trunk main", "from_node": "reservoir-west", "to_node": "junction-north", "length_m": 1450.0, "diameter_mm": 400.0},
+    {"id": "north-central", "name": "North to central feeder", "from_node": "junction-north", "to_node": "tank-central", "length_m": 820.0, "diameter_mm": 250.0},
+    {"id": "central-east", "name": "Central to east feeder", "from_node": "tank-central", "to_node": "junction-east", "length_m": 1100.0, "diameter_mm": 200.0}
+  ],
+  "sensors": [
+    {
+      "id": "flow-west-main",
+      "name": "West trunk flow meter",
+      "asset_id": "main-west-north",
+      "metric": "flow",
+      "unit": "L/s",
+      "expected": 85.0,
+      "warning_deviation_pct": 15.0,
+      "critical_deviation_pct": 30.0,
+      "min_value": 0.0,
+      "max_value": 200.0
+    },
+    {
+      "id": "pressure-north",
+      "name": "North sector pressure sensor",
+      "asset_id": "junction-north",
+      "metric": "pressure",
+      "unit": "m",
+      "expected": 32.0,
+      "warning_low": 25.0,
+      "critical_low": 18.0,
+      "min_value": 0.0,
+      "max_value": 80.0
+    },
+    {
+      "id": "level-central-tank",
+      "name": "Central tank level sensor",
+      "asset_id": "tank-central",
+      "metric": "level",
+      "unit": "m",
+      "expected": 6.5,
+      "warning_low": 2.5,
+      "critical_low": 1.5,
+      "min_value": 0.0,
+      "max_value": 10.0
+    },
+    {
+      "id": "turbidity-east-outlet",
+      "name": "East outlet turbidity sensor",
+      "asset_id": "junction-east",
+      "metric": "turbidity",
+      "unit": "NTU",
+      "expected": 0.5,
+      "warning_high": 1.0,
+      "critical_high": 4.0,
+      "min_value": 0.0,
+      "max_value": 5.0
+    },
+    {
+      "id": "chlorine-east-outlet",
+      "name": "East outlet free chlorine sensor",
+      "asset_id": "junction-east",
+      "metric": "chlorine",
+      "unit": "mg/L",
+      "expected": 0.5,
+      "warning_low": 0.2,
+      "critical_low": 0.1,
+      "min_value": 0.0,
+      "max_value": 5.0
+    }
+  ],
+  "leak_rules": [
+    {
+      "id": "north-sector-leak-screen",
+      "name": "North sector leak screening rule",
+      "flow_sensor_id": "flow-west-main",
+      "pressure_sensor_id": "pressure-north",
+      "high_flow_ratio": 1.2,
+      "low_pressure_ratio": 0.75
+    }
+  ]
+}

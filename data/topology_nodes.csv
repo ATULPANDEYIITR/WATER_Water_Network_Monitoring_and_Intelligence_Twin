@@ -1,0 +1,5 @@
+id,name,kind
+reservoir-west,West treatment reservoir,reservoir
+junction-north,North sector junction,junction
+tank-central,Central balancing tank,tank
+junction-east,East sector junction,junction

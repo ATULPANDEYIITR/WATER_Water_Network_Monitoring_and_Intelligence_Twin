@@ -1,10 +1,7 @@
-"""
-WATER_Water_Network_Monitoring_and_Intelligence_Twin
-"""
+"""Compatibility entry point for the water network monitoring twin."""
 
-def main():
-    print("Project initialized successfully.")
+from water_twin.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

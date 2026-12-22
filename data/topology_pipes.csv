@@ -1,0 +1,4 @@
+id,from_node,to_node,length_m,diameter_mm
+main-west-north,reservoir-west,junction-north,1450,400
+north-central,junction-north,tank-central,820,250
+central-east,tank-central,junction-east,1100,200

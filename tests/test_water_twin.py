@@ -1,0 +1,209 @@
+"""Unit and integration tests for the water network monitoring twin."""
+
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from water_twin import ConfigurationError, MonitoringEngine, TelemetryError, load_network_config, parse_readings
+from water_twin.cli import main
+
+ROOT = Path(__file__).resolve().parents[1]
+NETWORK_PATH = ROOT / "data" / "network.json"
+TELEMETRY_PATH = ROOT / "data" / "telemetry.json"
+
+
+class NetworkConfigTests(unittest.TestCase):
+    def test_sample_network_loads(self):
+        config = load_network_config(NETWORK_PATH)
+        self.assertEqual(len(config.nodes), 4)
+        self.assertEqual(len(config.pipes), 3)
+        self.assertEqual(len(config.sensors), 5)
+        self.assertEqual(len(config.leak_rules), 1)
+
+    def test_unknown_pipe_endpoint_is_rejected(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["pipes"][0]["to_node"] = "missing-node"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "unknown endpoint"):
+                load_network_config(path)
+
+    def test_non_positive_pipe_length_is_rejected(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["pipes"][0]["length_m"] = 0
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "greater than"):
+                load_network_config(path)
+
+    def test_duplicate_sensor_id_is_rejected(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["sensors"].append(dict(payload["sensors"][0]))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "Duplicate id"):
+                load_network_config(path)
+
+    def test_invalid_leak_sensor_metric_is_rejected(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["leak_rules"][0]["flow_sensor_id"] = "pressure-north"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "flow sensor"):
+                load_network_config(path)
+
+    def test_percentage_deviation_requires_nonzero_baseline(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["sensors"][0]["expected"] = 0
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "non-zero expected baseline"):
+                load_network_config(path)
+
+    def test_inconsistent_high_thresholds_are_rejected(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["sensors"][3]["warning_high"] = 5.0
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "warning_high must be <= critical_high"):
+                load_network_config(path)
+
+
+class TelemetryParsingTests(unittest.TestCase):
+    def setUp(self):
+        self.config = load_network_config(NETWORK_PATH)
+        self.valid_ids = set(self.config.sensor_by_id)
+
+    def test_timestamp_timezone_is_required(self):
+        payload = [{"sensor_id": "flow-west-main", "timestamp": "2026-12-22T13:55:00", "value": 10}]
+        with self.assertRaisesRegex(TelemetryError, "timezone"):
+            parse_readings(payload, self.valid_ids)
+
+    def test_unknown_sensor_is_rejected(self):
+        payload = [{"sensor_id": "unknown", "timestamp": "2026-12-22T13:55:00Z", "value": 10}]
+        with self.assertRaisesRegex(TelemetryError, "unknown sensor"):
+            parse_readings(payload, self.valid_ids)
+
+    def test_nan_is_rejected(self):
+        payload = [{"sensor_id": "flow-west-main", "timestamp": "2026-12-22T13:55:00Z", "value": float("nan")}]
+        with self.assertRaisesRegex(TelemetryError, "finite"):
+            parse_readings(payload, self.valid_ids)
+
+    def test_duplicate_sensor_timestamp_is_rejected(self):
+        timestamp = "2026-12-22T13:55:00Z"
+        payload = [
+            {"sensor_id": "flow-west-main", "timestamp": timestamp, "value": 10},
+            {"sensor_id": "flow-west-main", "timestamp": timestamp, "value": 11},
+        ]
+        with self.assertRaisesRegex(TelemetryError, "duplicate"):
+            parse_readings(payload, self.valid_ids)
+
+    def test_readings_are_sorted(self):
+        payload = [
+            {"sensor_id": "flow-west-main", "timestamp": "2026-12-22T13:56:00Z", "value": 10},
+            {"sensor_id": "pressure-north", "timestamp": "2026-12-22T13:55:00Z", "value": 20},
+        ]
+        readings = parse_readings(payload, self.valid_ids)
+        self.assertLessEqual(readings[0].timestamp, readings[1].timestamp)
+
+
+class MonitoringEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.config = load_network_config(NETWORK_PATH)
+        self.engine = MonitoringEngine(self.config)
+        payload = json.loads(TELEMETRY_PATH.read_text(encoding="utf-8"))
+        self.readings = parse_readings(payload, set(self.config.sensor_by_id))
+        self.as_of = datetime.fromisoformat("2026-12-22T13:56:00+00:00")
+
+    def test_sample_telemetry_detects_high_flow_low_pressure_and_quality_alert(self):
+        report = self.engine.evaluate(self.readings, as_of=self.as_of)
+        codes = {alert.code for alert in report.alerts}
+        self.assertEqual(report.status, "warning")
+        self.assertIn("BASELINE_DEVIATION_WARNING", codes)
+        self.assertIn("LOW_READING_WARNING", codes)
+        self.assertIn("HIGH_READING_WARNING", codes)
+        self.assertIn("POSSIBLE_LEAK", codes)
+
+    def test_empty_telemetry_is_unknown_not_healthy(self):
+        report = self.engine.evaluate([], as_of=self.as_of)
+        self.assertEqual(report.status, "unknown")
+        self.assertEqual(report.sensors_reporting, 0)
+
+    def test_stale_reading_is_flagged_and_not_used_for_value_rules(self):
+        old = datetime.now(timezone.utc) - timedelta(hours=1)
+        from water_twin.models import Reading
+        report = self.engine.evaluate([Reading("flow-west-main", old, 125.0)], as_of=datetime.now(timezone.utc))
+        self.assertEqual(len(report.alerts), 1)
+        self.assertEqual(report.alerts[0].code, "STALE_SENSOR_DATA")
+        self.assertEqual(report.sensors_reporting, 0)
+        self.assertEqual(report.sensors_with_readings, 1)
+
+    def test_future_reading_is_rejected(self):
+        from water_twin.models import Reading
+        future = self.as_of + timedelta(seconds=1)
+        with self.assertRaisesRegex(TelemetryError, "later than as_of"):
+            self.engine.evaluate([Reading("flow-west-main", future, 80.0)], as_of=self.as_of)
+
+    def test_hard_limit_is_critical(self):
+        from water_twin.models import Reading
+        report = self.engine.evaluate(
+            [Reading("turbidity-east-outlet", self.as_of, 6.0)], as_of=self.as_of
+        )
+        self.assertEqual(report.status, "critical")
+        self.assertEqual(report.alerts[0].code, "ABOVE_HARD_LIMIT")
+
+    def test_normal_values_produce_healthy_status(self):
+        from water_twin.models import Reading
+        readings = [
+            Reading("flow-west-main", self.as_of, 85.0),
+            Reading("pressure-north", self.as_of, 32.0),
+            Reading("level-central-tank", self.as_of, 6.5),
+            Reading("turbidity-east-outlet", self.as_of, 0.5),
+            Reading("chlorine-east-outlet", self.as_of, 0.5),
+        ]
+        report = self.engine.evaluate(readings, as_of=self.as_of)
+        self.assertEqual(report.status, "healthy")
+        self.assertEqual(report.alerts, ())
+
+    def test_leak_rule_requires_both_fresh_signals(self):
+        from water_twin.models import Reading
+        readings = [
+            Reading("flow-west-main", self.as_of, 125.0),
+            Reading("pressure-north", self.as_of - timedelta(hours=1), 15.0),
+        ]
+        report = self.engine.evaluate(readings, as_of=self.as_of)
+        self.assertNotIn("POSSIBLE_LEAK", {alert.code for alert in report.alerts})
+
+    def test_duplicate_readings_are_rejected_by_engine(self):
+        from water_twin.models import Reading
+        reading = Reading("flow-west-main", self.as_of, 85.0)
+        with self.assertRaisesRegex(TelemetryError, "duplicate"):
+            self.engine.evaluate([reading, reading], as_of=self.as_of)
+
+
+class CliTests(unittest.TestCase):
+    def test_validate_command(self):
+        self.assertEqual(main(["validate", "--network", str(NETWORK_PATH)]), 0)
+
+    def test_demo_json_output(self):
+        import contextlib
+        import io
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            status = main(["demo", "--format", "json"])
+        self.assertEqual(status, 0)
+        parsed = json.loads(output.getvalue())
+        self.assertEqual(parsed["network"], "Demo Municipal Water Distribution Network")
+        self.assertIn("POSSIBLE_LEAK", {item["code"] for item in parsed["alerts"]})
+
+
+if __name__ == "__main__":
+    unittest.main()
