@@ -58,6 +58,24 @@ class NetworkConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(ConfigurationError, "flow sensor"):
                 load_network_config(path)
 
+    def test_leak_pair_time_skew_must_be_positive_integer(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["leak_rules"][0]["max_time_skew_seconds"] = 0
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "at least 1"):
+                load_network_config(path)
+
+    def test_leak_pair_time_skew_rejects_fractional_seconds(self):
+        payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
+        payload["leak_rules"][0]["max_time_skew_seconds"] = 1.5
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "whole number"):
+                load_network_config(path)
+
     def test_percentage_deviation_requires_nonzero_baseline(self):
         payload = json.loads(NETWORK_PATH.read_text(encoding="utf-8"))
         payload["sensors"][0]["expected"] = 0
@@ -223,6 +241,29 @@ class MonitoringEngineTests(unittest.TestCase):
         ]
         report = self.engine.evaluate(readings, as_of=self.as_of)
         self.assertNotIn("POSSIBLE_LEAK", {alert.code for alert in report.alerts})
+
+    def test_leak_screen_rejects_fresh_but_time_skewed_pairs(self):
+        from water_twin.models import Reading
+        readings = [
+            Reading("flow-west-main", self.as_of, 125.0),
+            Reading("pressure-north", self.as_of - timedelta(seconds=120), 15.0),
+        ]
+        report = self.engine.evaluate(readings, as_of=self.as_of)
+        codes = {alert.code for alert in report.alerts}
+        self.assertNotIn("POSSIBLE_LEAK", codes)
+        self.assertIn("LEAK_SCREEN_TIME_SKEW", codes)
+        skew_alert = next(alert for alert in report.alerts if alert.code == "LEAK_SCREEN_TIME_SKEW")
+        self.assertEqual(skew_alert.observed_value, 120.0)
+        self.assertEqual(skew_alert.threshold, 60.0)
+
+    def test_leak_screen_accepts_paired_readings_within_time_skew(self):
+        from water_twin.models import Reading
+        readings = [
+            Reading("flow-west-main", self.as_of, 125.0),
+            Reading("pressure-north", self.as_of - timedelta(seconds=30), 15.0),
+        ]
+        report = self.engine.evaluate(readings, as_of=self.as_of)
+        self.assertIn("POSSIBLE_LEAK", {alert.code for alert in report.alerts})
 
     def test_duplicate_readings_are_rejected_by_engine(self):
         from water_twin.models import Reading

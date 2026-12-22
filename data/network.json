@@ -81,7 +81,8 @@
       "flow_sensor_id": "flow-west-main",
       "pressure_sensor_id": "pressure-north",
       "high_flow_ratio": 1.2,
-      "low_pressure_ratio": 0.75
+      "low_pressure_ratio": 0.75,
+      "max_time_skew_seconds": 60
     }
   ]
 }

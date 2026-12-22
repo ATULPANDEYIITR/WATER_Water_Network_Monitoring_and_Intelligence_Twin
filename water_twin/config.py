@@ -193,6 +193,11 @@ def load_network_config(path: str | Path) -> NetworkConfig:
         if (sensor_by_id[flow_id].expected is None or sensor_by_id[flow_id].expected <= 0
                 or sensor_by_id[pressure_id].expected is None or sensor_by_id[pressure_id].expected <= 0):
             raise ConfigurationError(f"leak_rules[{index}] sensors must have positive expected baseline values")
+        max_skew_raw = item.get("max_time_skew_seconds", 60)
+        max_skew_value = _number(max_skew_raw, f"leak_rules[{index}].max_time_skew_seconds", minimum=1)
+        max_skew = int(max_skew_value)
+        if max_skew != max_skew_value:
+            raise ConfigurationError(f"leak_rules[{index}].max_time_skew_seconds must be a whole number")
         leak_rules.append(LeakRule(
             id=_text(item.get("id"), f"leak_rules[{index}].id"),
             name=_text(item.get("name"), f"leak_rules[{index}].name"),
@@ -200,6 +205,7 @@ def load_network_config(path: str | Path) -> NetworkConfig:
             pressure_sensor_id=pressure_id,
             high_flow_ratio=_number(item.get("high_flow_ratio"), f"leak_rules[{index}].high_flow_ratio", minimum=1, exclusive=True),
             low_pressure_ratio=_number(item.get("low_pressure_ratio"), f"leak_rules[{index}].low_pressure_ratio", minimum=0, exclusive=True),
+            max_time_skew_seconds=max_skew,
         ))
 
     return NetworkConfig(

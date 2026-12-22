@@ -53,6 +53,7 @@ class LeakRule:
     pressure_sensor_id: str
     high_flow_ratio: float
     low_pressure_ratio: float
+    max_time_skew_seconds: int
 
 
 @dataclass(frozen=True)

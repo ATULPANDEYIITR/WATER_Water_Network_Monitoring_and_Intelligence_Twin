@@ -97,6 +97,22 @@ class MonitoringEngine:
             pressure_reading = latest[rule.pressure_sensor_id]
             assert flow_sensor.expected is not None
             assert pressure_sensor.expected is not None
+            time_skew_seconds = abs((flow_reading.timestamp - pressure_reading.timestamp).total_seconds())
+            if time_skew_seconds > rule.max_time_skew_seconds:
+                alerts.append(Alert(
+                    code="LEAK_SCREEN_TIME_SKEW",
+                    severity="warning",
+                    message=(
+                        f"{rule.name}: paired flow and pressure readings are "
+                        f"{time_skew_seconds:.1f} seconds apart; leak screening was skipped"
+                    ),
+                    sensor_id=flow_sensor.id,
+                    asset_id=flow_sensor.asset_id,
+                    observed_value=round(time_skew_seconds, 2),
+                    threshold=float(rule.max_time_skew_seconds),
+                    unit="seconds",
+                ))
+                continue
             high_flow = flow_reading.value >= flow_sensor.expected * rule.high_flow_ratio
             low_pressure = pressure_reading.value <= pressure_sensor.expected * rule.low_pressure_ratio
             if high_flow and low_pressure:
