@@ -11,8 +11,8 @@
 ## Data flow
 
 1. An operator supplies a network JSON file containing nodes, pipes, sensors, thresholds, and optional leak-screen rules.
-2. A telemetry export supplies sensor identifiers, ISO 8601 timestamps with offsets, and numeric values.
-3. The parser rejects invalid, ambiguous, or unknown measurements.
+2. A telemetry export supplies sensor identifiers, ISO 8601 timestamps with offsets, and numeric values as JSON or strict CSV. CSV headers are validated before rows are passed to the shared telemetry parser.
+3. The parser rejects invalid, ambiguous, or unknown measurements. JSON and CSV inputs converge on the same domain validation, so input format does not change sensor identity, timestamp, duplicate-reading, or finite-number rules.
 4. The engine evaluates the newest reading from each sensor against the configured freshness window and rules.
 5. The CLI emits a structured report. Critical status returns exit code `2`; input/configuration errors return exit code `1`; warning/healthy/unknown reports return exit code `0`.
 

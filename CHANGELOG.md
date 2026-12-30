@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add strict CSV telemetry ingestion with explicit format selection, flexible required-column ordering, UTF-8 BOM support, and shared domain validation.
+- Add regression and CLI integration coverage for CSV headers, row widths, numeric values, and end-to-end monitoring.
+
 ## 1.0.0 - 2026-12-22
 
 - Replaced the initialization-only Python entry point with a validated water-network monitoring CLI.
