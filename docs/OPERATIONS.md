@@ -6,7 +6,7 @@
 2. Set units and thresholds using approved site engineering procedures. Keep the source and review date for each threshold with the operator's asset records.
 3. Export telemetry with sensor identifiers, ISO 8601 timestamps including a timezone, and numeric values.
 4. Run `python main.py validate --network <network.json>` after configuration changes.
-5. Run `python main.py monitor --network <network.json> --telemetry <telemetry.json> --format json --output reports/latest.json` for a monitoring cycle.
+5. Run `python main.py monitor --network <network.json> --telemetry <telemetry.json> --format json --output reports/latest.json` for a monitoring cycle. For CSV exports, add `--telemetry-format csv`; the required header is `sensor_id,timestamp,value` (column order is flexible).
 6. Investigate stale sensors and warnings. Treat possible-leak findings as leads for verification, not confirmed faults.
 
 ## Exit codes

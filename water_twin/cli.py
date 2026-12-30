@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -20,9 +21,80 @@ DEFAULT_NETWORK = ROOT / "data" / "network.json"
 DEFAULT_TELEMETRY = ROOT / "data" / "telemetry.json"
 
 
-def _load_telemetry(path: str | Path, sensor_ids: set[str]):
+def _load_csv_telemetry(path: str | Path) -> list[dict[str, Any]]:
+    """Load strict CSV telemetry with the same domain validation as JSON input."""
     source = Path(path)
-    payload = load_json_file(source, error_type=WaterTwinError, description="telemetry file")
+    expected_columns = ("sensor_id", "timestamp", "value")
+    payload: list[dict[str, Any]] = []
+
+    try:
+        with source.open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.reader(handle, strict=True)
+            try:
+                headers = next(reader)
+            except StopIteration as exc:
+                raise WaterTwinError(
+                    f"Telemetry CSV file {source} is empty; expected a header row"
+                ) from exc
+
+            headers = [header.strip() for header in headers]
+            if len(headers) != len(set(headers)):
+                raise WaterTwinError(f"Telemetry CSV file {source} has duplicate column names")
+
+            missing = sorted(set(expected_columns) - set(headers))
+            unexpected = sorted(set(headers) - set(expected_columns))
+            if missing or unexpected:
+                details = []
+                if missing:
+                    details.append("missing columns: " + ", ".join(missing))
+                if unexpected:
+                    details.append("unexpected columns: " + ", ".join(unexpected))
+                raise WaterTwinError(
+                    f"Telemetry CSV file {source} has an invalid header ({'; '.join(details)}); "
+                    "expected sensor_id, timestamp, value"
+                )
+
+            positions = {name: headers.index(name) for name in expected_columns}
+            for row_number, row in enumerate(reader, start=2):
+                if not row:
+                    continue
+                if len(row) != len(headers):
+                    raise WaterTwinError(
+                        f"Telemetry CSV row {row_number} has {len(row)} columns; "
+                        f"expected {len(headers)}"
+                    )
+
+                values = [value.strip() for value in row]
+                try:
+                    numeric_value = float(values[positions["value"]])
+                except ValueError as exc:
+                    raise WaterTwinError(
+                        f"Telemetry CSV row {row_number}: value must be a finite number"
+                    ) from exc
+                payload.append({
+                    "sensor_id": values[positions["sensor_id"]],
+                    "timestamp": values[positions["timestamp"]],
+                    "value": numeric_value,
+                })
+    except (OSError, UnicodeError, csv.Error) as exc:
+        raise WaterTwinError(f"Cannot read telemetry CSV file {source}: {exc}") from exc
+
+    return payload
+
+
+def _load_telemetry(
+    path: str | Path,
+    sensor_ids: set[str],
+    telemetry_format: str = "json",
+):
+    """Load JSON or CSV telemetry and validate it through the shared parser."""
+    source = Path(path)
+    if telemetry_format == "json":
+        payload = load_json_file(source, error_type=WaterTwinError, description="telemetry file")
+    elif telemetry_format == "csv":
+        payload = _load_csv_telemetry(source)
+    else:
+        raise WaterTwinError(f"Unsupported telemetry format: {telemetry_format}")
     return parse_readings(payload, sensor_ids)
 
 
@@ -70,7 +142,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     monitor = subparsers.add_parser("monitor", help="evaluate telemetry against network rules")
     monitor.add_argument("--network", default=str(DEFAULT_NETWORK), help="path to network JSON")
-    monitor.add_argument("--telemetry", default=str(DEFAULT_TELEMETRY), help="path to telemetry JSON")
+    monitor.add_argument("--telemetry", default=str(DEFAULT_TELEMETRY), help="path to telemetry input")
+    monitor.add_argument(
+        "--telemetry-format", choices=("json", "csv"), default="json",
+        help="telemetry input format (default: json)",
+    )
     monitor.add_argument("--as-of", help="evaluation timestamp (ISO 8601 with timezone); defaults to current UTC")
     monitor.add_argument("--format", choices=("text", "json"), default="text", help="report format")
     monitor.add_argument("--output", help="optional path to write the report")
@@ -91,7 +167,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         telemetry_path = DEFAULT_TELEMETRY if args.command == "demo" else args.telemetry
-        readings = _load_telemetry(telemetry_path, set(network.sensor_by_id))
+        telemetry_format = "json" if args.command == "demo" else args.telemetry_format
+        readings = _load_telemetry(telemetry_path, set(network.sensor_by_id), telemetry_format)
         if args.command == "demo":
             as_of = max((item.timestamp for item in readings), default=datetime.now(timezone.utc))
         elif args.as_of:

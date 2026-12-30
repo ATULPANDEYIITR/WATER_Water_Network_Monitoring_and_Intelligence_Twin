@@ -9,7 +9,7 @@ A read-only, configurable monitoring twin for water distribution networks. It va
 - JSON network model for reservoirs, tanks, junctions, pipes, and sensors.
 - Strict validation of identifiers, pipe dimensions, topology references, metric types, threshold ordering, and leak-rule references.
 - Strict JSON parsing rejects duplicate object keys and non-standard numeric constants.
-- Timezone-aware telemetry parsing with finite-number, sensor-identity, and duplicate-reading checks.
+- Timezone-aware JSON and CSV telemetry ingestion with finite-number, sensor-identity, and duplicate-reading checks.
 - Freshness checks that report stale sensors and exclude stale observations from value and leak-screen evaluation.
 - Configurable hard limits, low/high operating limits, and percentage deviation from a configured baseline.
 - Conservative `POSSIBLE_LEAK` screening requiring concurrent fresh high-flow and low-pressure signals.
@@ -94,7 +94,7 @@ Sensor threshold fields are optional:
 
 A leak rule must reference one configured `flow` sensor and one configured `pressure` sensor, both with expected baselines. `high_flow_ratio` must exceed `1`; `low_pressure_ratio` must be between `0` and `1`. `max_time_skew_seconds` defaults to `60` and must be a positive whole number. Both latest readings must be fresh, within this timestamp difference, and cross their respective ratios. When both readings are fresh but too far apart, the report emits `LEAK_SCREEN_TIME_SKEW` and skips the paired leak screen rather than suggesting that no leak condition was observed.
 
-Telemetry is a JSON array. Each record must include the following fields; additional fields are ignored:
+Telemetry can be supplied as a JSON array (the default) or as a CSV file selected with `--telemetry-format csv`. Both formats use the same strict sensor, timestamp, and numeric validation. JSON records must include the following fields; additional JSON fields are ignored:
 
 ```json
 [
@@ -105,6 +105,18 @@ Telemetry is a JSON array. Each record must include the following fields; additi
   }
 ]
 ```
+
+For CSV input, provide exactly these columns in the header: `sensor_id,timestamp,value`. The columns may appear in any order. Duplicate, missing, or unexpected columns and rows with the wrong number of fields are rejected. UTF-8 files with or without a byte-order mark are supported. Every value must be numeric and every timestamp must include a timezone offset.
+
+```bash
+python main.py monitor \
+  --network data/network.json \
+  --telemetry exports/telemetry.csv \
+  --telemetry-format csv \
+  --format json
+```
+
+JSON remains the default input format, so existing commands do not need to change.
 
 ## Native topology checker (optional)
 
