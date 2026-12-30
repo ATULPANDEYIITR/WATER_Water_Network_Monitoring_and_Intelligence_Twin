@@ -328,5 +328,96 @@ class CliTests(unittest.TestCase):
         self.assertIn("error:", stderr.getvalue())
 
 
+    def test_csv_telemetry_accepts_utf8_bom_and_reordered_columns(self):
+        from water_twin.cli import _load_telemetry
+        from water_twin.errors import WaterTwinError
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.csv"
+            path.write_text(
+                "\ufeffvalue,timestamp,sensor_id\n"
+                "85.0,2026-12-22T13:55:00Z,flow-west-main\n",
+                encoding="utf-8",
+            )
+            readings = _load_telemetry(path, self._valid_sensor_ids(), "csv")
+        self.assertEqual(len(readings), 1)
+        self.assertEqual(readings[0].sensor_id, "flow-west-main")
+        self.assertEqual(readings[0].value, 85.0)
+
+    def _valid_sensor_ids(self):
+        return set(load_network_config(NETWORK_PATH).sensor_by_id)
+
+    def test_csv_telemetry_rejects_duplicate_headers(self):
+        from water_twin.cli import _load_telemetry
+        from water_twin.errors import WaterTwinError
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.csv"
+            path.write_text(
+                "sensor_id,sensor_id,value\n"
+                "flow-west-main,pressure-north,12\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(WaterTwinError, "duplicate column names"):
+                _load_telemetry(path, self._valid_sensor_ids(), "csv")
+
+    def test_csv_telemetry_rejects_wrong_row_width(self):
+        from water_twin.cli import _load_telemetry
+        from water_twin.errors import WaterTwinError
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.csv"
+            path.write_text(
+                "sensor_id,timestamp,value\n"
+                "flow-west-main,2026-12-22T13:55:00Z\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(WaterTwinError, "row 2 has 2 columns"):
+                _load_telemetry(path, self._valid_sensor_ids(), "csv")
+
+    def test_csv_telemetry_rejects_non_numeric_values(self):
+        from water_twin.cli import _load_telemetry
+        from water_twin.errors import WaterTwinError
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.csv"
+            path.write_text(
+                "sensor_id,timestamp,value\n"
+                "flow-west-main,2026-12-22T13:55:00Z,not-a-number\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(WaterTwinError, "row 2: value must be a finite number"):
+                _load_telemetry(path, self._valid_sensor_ids(), "csv")
+
+    def test_monitor_command_accepts_csv_telemetry(self):
+        import contextlib
+        import io
+        timestamp = "2026-12-22T13:56:00+00:00"
+        rows = [
+            ("flow-west-main", 85.0),
+            ("pressure-north", 32.0),
+            ("level-central-tank", 6.5),
+            ("turbidity-east-outlet", 0.5),
+            ("chlorine-east-outlet", 0.5),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "telemetry.csv"
+            path.write_text(
+                "sensor_id,timestamp,value\n" +
+                "".join(f"{sensor_id},{timestamp},{value}\n" for sensor_id, value in rows),
+                encoding="utf-8",
+            )
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                status = main([
+                    "monitor",
+                    "--network", str(NETWORK_PATH),
+                    "--telemetry", str(path),
+                    "--telemetry-format", "csv",
+                    "--as-of", timestamp,
+                    "--format", "json",
+                ])
+        parsed = json.loads(output.getvalue())
+        self.assertEqual(status, 0)
+        self.assertEqual(parsed["status"], "healthy")
+        self.assertEqual(parsed["telemetry"]["readings_received"], 5)
+
+
 if __name__ == "__main__":
     unittest.main()
